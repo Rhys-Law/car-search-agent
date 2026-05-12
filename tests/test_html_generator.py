@@ -87,3 +87,13 @@ def test_generate_html_rejects_javascript_urls():
     html = generate_html([bad_listing])
     assert 'href="javascript:' not in html
     assert 'href="#"' in html
+
+def test_save_and_open(tmp_path, mocker):
+    mock_open = mocker.patch("webbrowser.open")
+    from html_generator import save_and_open
+    out = tmp_path / "results.html"
+    save_and_open(SAMPLE_LISTINGS, path=str(out))
+    assert out.exists()
+    content = out.read_text()
+    assert "2023 Toyota Tacoma" in content
+    mock_open.assert_called_once()
