@@ -24,7 +24,11 @@ def scrape(browser: Browser) -> list[Listing]:
     page = browser.new_page()
     try:
         page.goto(SEARCH_URL, wait_until="networkidle", timeout=30000)
-        page.wait_for_selector(_CARD, timeout=10000)
+        try:
+            page.wait_for_selector(_CARD, timeout=10000)
+        except Exception:
+            print("[WARNING] CarMax: 0 cards found — selectors may need updating")
+            return []
         cards = page.query_selector_all(_CARD)
         if not cards:
             print("[WARNING] CarMax: 0 cards found — selectors may need updating")

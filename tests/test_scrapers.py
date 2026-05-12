@@ -24,6 +24,7 @@ def test_carmax_url():
     assert "36000" in SEARCH_URL
     assert "50000" in SEARCH_URL
     assert "2022" in SEARCH_URL
+    assert "suv" in SEARCH_URL or "SUV" in SEARCH_URL or "truck" in SEARCH_URL or "TRUCK" in SEARCH_URL
 
 
 def test_autotrader_url():
@@ -32,3 +33,5 @@ def test_autotrader_url():
     assert "36000" in SEARCH_URL
     assert "50000" in SEARCH_URL
     assert "2022" in SEARCH_URL
+    assert "SUV" in SEARCH_URL or "suv" in SEARCH_URL
+    assert "TRUCK" in SEARCH_URL or "truck" in SEARCH_URL
