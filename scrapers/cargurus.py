@@ -1,0 +1,78 @@
+from playwright.sync_api import Browser
+from listing import Listing
+
+SEARCH_URL = (
+    "https://www.cargurus.com/Cars/new/nl_sel_d_listings.action"
+    "?zip=23456&distance=100&bodyTypeGroup=PICKUP%2CSUV"
+    "&minYear=2022&maxPrice=36000&maxMileage=50000"
+    "&sortType=PRICE&sortDir=ASC"
+)
+
+_CARD = "[data-testid='listing-card'], .cg-dealsList-item, [class*='CarBlade']"
+_TITLE = "[data-testid='listing-title'], .listing-title, h4"
+_PRICE = "[data-testid='listing-price'], .price, [class*='price']"
+_MILES = "[data-testid='listing-mileage'], .mileage, [class*='mileage']"
+_IMAGE = "img"
+_LINK = "a[href]"
+
+
+def scrape(browser: Browser) -> list[Listing]:
+    page = browser.new_page()
+    try:
+        page.goto(SEARCH_URL, wait_until="networkidle", timeout=30000)
+        cards = page.query_selector_all(_CARD)
+        if not cards:
+            print("[WARNING] CarGurus: 0 cards found — selectors may need updating")
+            return []
+        listings = []
+        for card in cards:
+            try:
+                l = _parse_card(card)
+                if l:
+                    listings.append(l)
+            except Exception:
+                continue
+        return listings
+    except Exception as e:
+        print(f"[WARNING] CarGurus scraper failed: {e}")
+        return []
+    finally:
+        page.close()
+
+
+def _parse_card(card) -> Listing | None:
+    title_el = card.query_selector(_TITLE)
+    price_el = card.query_selector(_PRICE)
+    miles_el = card.query_selector(_MILES)
+    img_el = card.query_selector(_IMAGE)
+    link_el = card.query_selector(_LINK)
+
+    if not all([title_el, price_el]):
+        return None
+
+    raw_title = title_el.inner_text().strip()
+    parts = raw_title.split(" ", 3)
+    year = int(parts[0]) if parts and parts[0].isdigit() else 0
+    make = parts[1] if len(parts) > 1 else ""
+    model = parts[2] if len(parts) > 2 else ""
+    trim = parts[3] if len(parts) > 3 else ""
+
+    raw_price = price_el.inner_text().strip()
+    price = int("".join(c for c in raw_price if c.isdigit()))
+
+    miles = 0
+    if miles_el:
+        raw = miles_el.inner_text().strip()
+        digits = "".join(c for c in raw if c.isdigit())
+        miles = int(digits) if digits else 0
+
+    image_url = img_el.get_attribute("src") or "" if img_el else ""
+    href = link_el.get_attribute("href") or "" if link_el else ""
+    listing_url = href if href.startswith("http") else f"https://www.cargurus.com{href}"
+
+    return Listing(
+        source="CarGurus",
+        year=year, make=make, model=model, trim=trim,
+        miles=miles, price=price,
+        image_url=image_url, listing_url=listing_url,
+    )
