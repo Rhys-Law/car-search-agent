@@ -30,7 +30,8 @@ def scrape(browser: Browser) -> list[Listing]:
                 l = _parse_card(card)
                 if l:
                     listings.append(l)
-            except Exception:
+            except Exception as e:
+                print(f"[WARNING] CarGurus: failed to parse card: {e}")
                 continue
         return listings
     except Exception as e:
@@ -58,7 +59,8 @@ def _parse_card(card) -> Listing | None:
     trim = parts[3] if len(parts) > 3 else ""
 
     raw_price = price_el.inner_text().strip()
-    price = int("".join(c for c in raw_price if c.isdigit()))
+    digits = "".join(c for c in raw_price if c.isdigit())
+    price = int(digits) if digits else 0
 
     miles = 0
     if miles_el:
@@ -68,7 +70,7 @@ def _parse_card(card) -> Listing | None:
 
     image_url = img_el.get_attribute("src") or "" if img_el else ""
     href = link_el.get_attribute("href") or "" if link_el else ""
-    listing_url = href if href.startswith("http") else f"https://www.cargurus.com{href}"
+    listing_url = href if href.startswith("http") else (f"https://www.cargurus.com{href}" if href else "")
 
     return Listing(
         source="CarGurus",
