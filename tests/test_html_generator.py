@@ -55,3 +55,35 @@ def test_generate_html_shows_result_count():
 def test_generate_html_empty_listings():
     html = generate_html([])
     assert "0 listings found" in html
+
+def test_generate_html_escapes_xss():
+    xss_listing = Listing(
+        source="CarGurus",
+        year=2023,
+        make="Toyota",
+        model="Tacoma",
+        trim='<script>alert(1)</script>',
+        miles=28450,
+        price=34995,
+        image_url="https://example.com/tacoma.jpg",
+        listing_url="https://cargurus.com/listing/1",
+    )
+    html = generate_html([xss_listing])
+    assert "<script>alert(1)</script>" not in html
+    assert "&lt;script&gt;" in html
+
+def test_generate_html_rejects_javascript_urls():
+    bad_listing = Listing(
+        source="CarGurus",
+        year=2023,
+        make="Toyota",
+        model="Tacoma",
+        trim="XLE",
+        miles=28450,
+        price=34995,
+        image_url="https://example.com/tacoma.jpg",
+        listing_url="javascript:alert(1)",
+    )
+    html = generate_html([bad_listing])
+    assert 'href="javascript:' not in html
+    assert 'href="#"' in html

@@ -1,3 +1,4 @@
+import html as _html
 import os
 import webbrowser
 from listing import Listing
@@ -68,7 +69,7 @@ def generate_html(listings: list[Listing]) -> str:
 <script>
   function sortCards(mode) {{
     const grid = document.getElementById('grid');
-    const cards = Array.from(grid.querySelectorAll('.card:not(.hidden)'));
+    const cards = Array.from(grid.querySelectorAll('.card'));  // all, not :not(.hidden)
     cards.sort((a, b) => {{
       if (mode === 'price-asc') return +a.dataset.price - +b.dataset.price;
       if (mode === 'year-desc') return +b.dataset.year - +a.dataset.year;
@@ -103,20 +104,25 @@ def save_and_open(listings: list[Listing], path: str = "results.html") -> None:
 
 
 def _card(l: Listing) -> str:
+    safe_source = _html.escape(l.source)
+    safe_title  = _html.escape(f"{l.year} {l.make} {l.model}")
+    safe_trim   = _html.escape(l.trim)
+    safe_img    = _html.escape(l.image_url)
+    href = l.listing_url if l.listing_url.startswith(("http://", "https://")) else "#"
     return (
-        f'<div class="card" data-source="{l.source}" data-price="{l.price}"'
+        f'<div class="card" data-source="{safe_source}" data-price="{l.price}"'
         f' data-year="{l.year}" data-miles="{l.miles}">\n'
-        f'  <img src="{l.image_url}" alt="{l.year} {l.make} {l.model}"'
+        f'  <img src="{safe_img}" alt="{safe_title}"'
         f' onerror="this.style.background=\'#ddd\'">\n'
         f'  <div class="card-body">\n'
-        f'    <div class="card-title">{l.year} {l.make} {l.model}</div>\n'
-        f'    <div class="card-trim">{l.trim}</div>\n'
+        f'    <div class="card-title">{safe_title}</div>\n'
+        f'    <div class="card-trim">{safe_trim}</div>\n'
         f'    <div class="card-stats">{l.miles:,} mi</div>\n'
         f'    <div class="card-price">${l.price:,}</div>\n'
         f'  </div>\n'
         f'  <div class="card-footer">\n'
-        f'    <span class="source-badge">{l.source}</span>\n'
-        f'    <a class="view-link" href="{l.listing_url}" target="_blank">View Listing →</a>\n'
+        f'    <span class="source-badge">{safe_source}</span>\n'
+        f'    <a class="view-link" href="{href}" target="_blank" rel="noopener noreferrer">View Listing →</a>\n'
         f'  </div>\n'
         f'</div>'
     )
