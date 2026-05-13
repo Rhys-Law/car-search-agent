@@ -2,24 +2,42 @@ from playwright.sync_api import Browser
 from listing import Listing
 
 SEARCH_URL = (
-    "https://www.cargurus.com/Cars/new/nl_sel_d_listings.action"
-    "?zip=23456&distance=100&bodyTypeGroup=PICKUP%2CSUV"
-    "&minYear=2022&maxPrice=36000&maxMileage=50000"
-    "&sortType=PRICE&sortDir=ASC"
+    "https://www.cargurus.com/search"
+    "?zip=23456"
+    "&distance=100"
+    "&minYear=2022"
+    "&maxPrice=36000"
+    "&maxMileage=50000"
+    "&bodyTypeGroup=PICKUP%2CSUV"
+    "&sortType=PRICE"
+    "&sortDir=ASC"
 )
 
-_CARD = "[data-testid='listing-card'], .cg-dealsList-item, [class*='CarBlade']"
-_TITLE = "[data-testid='listing-title'], .listing-title, h4"
-_PRICE = "[data-testid='listing-price'], .price, [class*='price']"
-_MILES = "[data-testid='listing-mileage'], .mileage, [class*='mileage']"
-_IMAGE = "img"
-_LINK = "a[href]"
+# The outer tile wrapper — each is a full listing card
+_CARD = "[data-testid='srp-listing-tile']"
+
+# Sub-selectors scoped inside each card
+_TITLE = "[data-cg-ft='srp-listing-blade-title']"
+_PRICE = "[data-testid='srp-tile-price']"
+_MILES = "[data-testid='srp-tile-mileage']"
+_IMAGE = "img[data-cg-ft='srp-listing-blade-image']"
+_LINK = "[data-testid='car-blade-link']"
+
+_UA = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+)
 
 
 def scrape(browser: Browser) -> list[Listing]:
-    page = browser.new_page()
+    ctx = browser.new_context(
+        user_agent=_UA,
+        viewport={"width": 1280, "height": 900},
+    )
+    page = ctx.new_page()
     try:
-        page.goto(SEARCH_URL, wait_until="networkidle", timeout=30000)
+        page.goto(SEARCH_URL, wait_until="domcontentloaded", timeout=30000)
+        page.wait_for_timeout(3000)
         cards = page.query_selector_all(_CARD)
         if not cards:
             print("[WARNING] CarGurus: 0 cards found — selectors may need updating")
@@ -39,6 +57,7 @@ def scrape(browser: Browser) -> list[Listing]:
         return []
     finally:
         page.close()
+        ctx.close()
 
 
 def _parse_card(card) -> Listing | None:
@@ -65,8 +84,8 @@ def _parse_card(card) -> Listing | None:
     miles = 0
     if miles_el:
         raw = miles_el.inner_text().strip()
-        digits = "".join(c for c in raw if c.isdigit())
-        miles = int(digits) if digits else 0
+        digits_m = "".join(c for c in raw if c.isdigit())
+        miles = int(digits_m) if digits_m else 0
 
     image_url = img_el.get_attribute("src") or "" if img_el else ""
     href = link_el.get_attribute("href") or "" if link_el else ""

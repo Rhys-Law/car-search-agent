@@ -19,15 +19,25 @@ _MILES = ".car-tile--mileage, [data-qa='car-tile-mileage'], [class*='mileage']"
 _IMAGE = "img"
 _LINK = "a[href*='/car/']"
 
+_UA = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+)
+
 
 def scrape(browser: Browser) -> list[Listing]:
-    page = browser.new_page()
+    ctx = browser.new_context(
+        user_agent=_UA,
+        viewport={"width": 1280, "height": 900},
+    )
+    page = ctx.new_page()
     try:
-        page.goto(SEARCH_URL, wait_until="networkidle", timeout=30000)
+        page.goto(SEARCH_URL, wait_until="domcontentloaded", timeout=30000)
+        page.wait_for_timeout(3000)
         try:
             page.wait_for_selector(_CARD, timeout=10000)
         except Exception:
-            print("[WARNING] CarMax: 0 cards found — selectors may need updating")
+            print("[WARNING] CarMax: 0 cards found — site may be blocking headless browsers")
             return []
         cards = page.query_selector_all(_CARD)
         if not cards:
@@ -48,6 +58,7 @@ def scrape(browser: Browser) -> list[Listing]:
         return []
     finally:
         page.close()
+        ctx.close()
 
 
 def _parse_card(card) -> Listing | None:
